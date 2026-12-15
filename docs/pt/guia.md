@@ -100,7 +100,7 @@ dividindo depois, então valem para qualquer período escolhido.
 ## 6. Compilar a partir do código
 
 ```bash
-sudo apt install lazarus-ide lcl-gtk2 lcl-utils fpc     # Debian/Ubuntu (no Windows: instale o Lazarus)
+sudo apt install lazarus fpc                            # Debian/Ubuntu (no Windows: instale o Lazarus)
 git clone https://github.com/Jano-Projects/aviation-otp-desktop.git
 cd aviation-otp-desktop
 lazbuild otpdesktop.lpi                                  # gera bin/otpdesktop

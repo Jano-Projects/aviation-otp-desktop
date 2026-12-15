@@ -20,7 +20,9 @@ jobs:
       - name: Lazarus and Free Pascal
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends lazarus-ide lcl-gtk2 lcl-utils fpc xvfb
+          # the full "lazarus" package: lazbuild needs files (packager/globallinks) that come
+          # only with the recommended packages, which --no-install-recommends left out
+          sudo apt-get install -y -q lazarus fpc xvfb
       - name: Build
         run: lazbuild --build-mode=Default otpdesktop.lpi
       - name: The window opens and closes (no database)

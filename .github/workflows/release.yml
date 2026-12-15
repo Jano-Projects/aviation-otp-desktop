@@ -28,7 +28,9 @@ jobs:
       - uses: actions/checkout@v7
       - run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends lazarus-ide lcl-gtk2 lcl-utils fpc xvfb
+          # the full "lazarus" package: lazbuild needs files (packager/globallinks) that come
+          # only with the recommended packages, which --no-install-recommends left out
+          sudo apt-get install -y -q lazarus fpc xvfb
           lazbuild --build-mode=Default otpdesktop.lpi
           xvfb-run -a timeout 60 ./bin/otpdesktop --sem-conexao --sair-depois=3
           mkdir -p dist/otpdesktop
