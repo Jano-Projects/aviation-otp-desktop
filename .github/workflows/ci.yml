@@ -19,6 +19,9 @@ jobs:
       - uses: actions/checkout@v7
       - name: Lazarus and Free Pascal
         run: |
+          # The runner image ships Microsoft's apt repository, which sometimes answers 403 or with an
+          # expired signature and stops "apt-get update". The build needs nothing from it.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft*.sources
           sudo apt-get update -q
           # the full "lazarus" package (lazbuild needs packager/globallinks, which comes with the
           # recommended packages) and the GTK 2 development files the LCL links against
