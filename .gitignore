@@ -1,0 +1,11 @@
+# Lazarus / Free Pascal build output
+bin/
+lib/
+backup/
+*.res
+*.lps
+*.compiled
+*.o
+*.ppu
+# packaging
+dist/

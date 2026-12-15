@@ -1,0 +1,80 @@
+name: Release
+
+# On a tag v*: builds Linux and Windows, checks that the tag matches APP_VERSION
+# (src/mainform.pas), and publishes both on the Releases page with their checksums.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Tag matches the version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          v=$(grep -oP "APP_VERSION = '\K[0-9.]+" src/mainform.pas)
+          test "v$v" = "$GITHUB_REF_NAME" || { echo "::error::tag $GITHUB_REF_NAME, APP_VERSION $v"; exit 1; }
+
+  linux:
+    needs: version
+    name: Linux build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends lazarus-ide lcl-gtk2 lcl-utils fpc xvfb
+          lazbuild --build-mode=Default otpdesktop.lpi
+          xvfb-run -a timeout 60 ./bin/otpdesktop --sem-conexao --sair-depois=3
+          mkdir -p dist/otpdesktop
+          cp bin/otpdesktop LICENSE dist/otpdesktop/
+          cp docs/pt/guia.md dist/otpdesktop/LEIA-ME.md
+          tar -czf "dist/otpdesktop-${GITHUB_REF_NAME#v}-linux-x86_64.tar.gz" -C dist otpdesktop
+      - uses: actions/upload-artifact@v7
+        with: { name: linux, path: "dist/*.tar.gz" }
+
+  windows:
+    needs: version
+    name: Windows build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - shell: pwsh
+        run: |
+          choco install lazarus -y --no-progress
+          $env:PATH = "C:\lazarus;$env:PATH"
+          lazbuild --build-mode=Default otpdesktop.lpi
+          if ($LASTEXITCODE -ne 0) { throw "lazbuild failed" }
+          $v = "${{ github.ref_name }}".TrimStart('v')
+          New-Item -ItemType Directory -Force dist\otpdesktop | Out-Null
+          Copy-Item bin\otpdesktop.exe, LICENSE dist\otpdesktop\
+          Copy-Item docs\pt\guia.md dist\otpdesktop\LEIA-ME.md
+          Compress-Archive dist\otpdesktop "dist\otpdesktop-$v-windows-x64.zip"
+      - uses: actions/upload-artifact@v7
+        with: { name: windows, path: "dist/*.zip" }
+
+  publish:
+    needs: [linux, windows]
+    name: Publish on Releases
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { path: files, merge-multiple: true }
+      - name: Notes and checksums
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          awk -v v="$v" '$0 ~ "^## \\[" v "\\]" {on=1; next} on && /^## \[/ {exit} on' CHANGELOG.md > notes.md
+          (cd files && sha256sum * > SHA256SUMS.txt)
+      - uses: softprops/action-gh-release@v3
+        with:
+          name: ${{ github.ref_name }}
+          body_path: notes.md
+          files: files/*

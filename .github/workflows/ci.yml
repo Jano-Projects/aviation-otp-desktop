@@ -1,0 +1,54 @@
+name: CI
+
+# Builds the program with Lazarus on Linux and Windows on every push, and opens it on a
+# virtual screen (Linux) to check that the window starts and draws. The database screens
+# need the observatory's Oracle database and are checked by hand (docs/pt/guia.md).
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Build · Linux
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Lazarus and Free Pascal
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends lazarus-ide lcl-gtk2 lcl-utils fpc xvfb
+      - name: Build
+        run: lazbuild --build-mode=Default otpdesktop.lpi
+      - name: The window opens and closes (no database)
+        run: xvfb-run -a timeout 60 ./bin/otpdesktop --sem-conexao --sair-depois=3
+      - uses: actions/upload-artifact@v7
+        with: { name: otpdesktop-linux, path: bin/otpdesktop }
+
+  windows:
+    name: Build · Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Lazarus and Free Pascal
+        shell: pwsh
+        run: |
+          choco install lazarus -y --no-progress
+          Add-Content $env:GITHUB_PATH "C:\lazarus"
+      - name: Build
+        shell: pwsh
+        run: |
+          lazbuild --build-mode=Default otpdesktop.lpi
+          if ($LASTEXITCODE -ne 0) { throw "lazbuild failed" }
+          if (-not (Test-Path bin\otpdesktop.exe)) { throw "bin\otpdesktop.exe was not built" }
+      - name: The window opens and closes (no database)
+        shell: pwsh
+        run: |
+          $p = Start-Process bin\otpdesktop.exe -ArgumentList '--sem-conexao','--sair-depois=3' -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "the program did not close by itself" }
+          if ($p.ExitCode -ne 0) { throw "exit code $($p.ExitCode)" }
+      - uses: actions/upload-artifact@v7
+        with: { name: otpdesktop-windows, path: bin/otpdesktop.exe }
