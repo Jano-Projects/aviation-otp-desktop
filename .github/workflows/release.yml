@@ -23,14 +23,14 @@ jobs:
   linux:
     needs: version
     name: Linux build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # Lazarus 3.0 + GTK 2, as tested
     steps:
       - uses: actions/checkout@v7
       - run: |
           sudo apt-get update -q
-          # the full "lazarus" package: lazbuild needs files (packager/globallinks) that come
-          # only with the recommended packages, which --no-install-recommends left out
-          sudo apt-get install -y -q lazarus fpc xvfb
+          # the full "lazarus" package (lazbuild needs packager/globallinks, which comes with the
+          # recommended packages) and the GTK 2 development files the LCL links against
+          sudo apt-get install -y -q lazarus fpc libgtk2.0-dev xvfb
           lazbuild --build-mode=Default otpdesktop.lpi
           xvfb-run -a timeout 60 ./bin/otpdesktop --sem-conexao --sair-depois=3
           mkdir -p dist/otpdesktop

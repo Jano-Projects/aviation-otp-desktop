@@ -37,7 +37,7 @@ guide, in Portuguese, is in [docs/pt/guia.md](docs/pt/guia.md).
 ## Building it
 
 ```bash
-sudo apt install lazarus fpc                           # Debian / Ubuntu; on Windows, install Lazarus
+sudo apt install lazarus fpc libgtk2.0-dev             # Debian / Ubuntu; on Windows, install Lazarus
 lazbuild otpdesktop.lpi                               # → bin/otpdesktop (bin\otpdesktop.exe)
 ./bin/otpdesktop --sem-conexao                        # the window, without a database
 ```
